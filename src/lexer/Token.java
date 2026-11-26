@@ -58,12 +58,6 @@ public final class Token {
         return type == TokenType.ERROR;
     }
 
-    // True if this token is a single-line or multi-line comment.
-    public boolean isComment() {
-        return type == TokenType.SINGLE_LINE_COMMENT
-                || type == TokenType.MULTI_LINE_COMMENT;
-    }
-
     // Returns a printable version of the lexeme for the tables.
     public String getDisplayLexeme() {
         if (type == TokenType.EOF) {

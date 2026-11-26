@@ -12,131 +12,144 @@ import java.util.Set;
 
 public class Lexer {
 
-    public static final int MAX_IDENTIFIER_LENGTH = 16; // Maximum identifier length allowed by GamiPhi.
+    // Maximum identifier length allowed by GamiPhi.
+    public static final int MAX_IDENTIFIER_LENGTH = 16;
 
+    private static final String INC_DEC_ERROR =
+            "Invalid increment/decrement: more than two '+' or '-' in a row (write '3++ +' with a space)";
+
+    // Supported escape characters after a backslash in strings and
+    // character literals. (ASSUMPTION - not in the official token list.)
+    // Change this set if your language design uses different escapes.
     private static final Set<Character> VALID_ESCAPES =
             new HashSet<>(Arrays.asList('n', 't', 'r', '0', '\\', '\'', '"'));
 
-    // -- Lookup tables
+    // ===== Lookup tables =====
 
-    private static final Map<String, TokenType> KEYWORDS = new LinkedHashMap<>(); // Case-sensitive keywords.
+    // Case-sensitive keywords.
+    private static final Map<String, TokenType> KEYWORDS = new LinkedHashMap<>();
 
-    private static final Map<String, TokenType> RESERVED_WORDS = new LinkedHashMap<>(); // Case-sensitive reserved words.
+    // Case-sensitive reserved words.
+    private static final Map<String, TokenType> RESERVED_WORDS = new LinkedHashMap<>();
 
-    private static final Map<String, TokenType> SYMBOLS = new LinkedHashMap<>(); // Every operator and delimiter lexeme.
+    // Every operator and delimiter lexeme. Used by Pass 2 to validate symbols.
+    private static final Map<String, TokenType> SYMBOLS = new LinkedHashMap<>();
 
     static {
         // Keywords
-        KEYWORDS.put("Mark", TokenType.MARK_KEYWORD);
-        KEYWORDS.put("Bool", TokenType.BOOL_DATA_TYPE);
-        KEYWORDS.put("Char", TokenType.CHAR_DATA_TYPE);
-        KEYWORDS.put("Double", TokenType.DOUBLE_DATA_TYPE);
-        KEYWORDS.put("Float", TokenType.FLOAT_DATA_TYPE);
-        KEYWORDS.put("Int", TokenType.INT_DATA_TYPE);
-        KEYWORDS.put("String", TokenType.STRING_DATA_TYPE);
-        KEYWORDS.put("True", TokenType.BOOLEAN_TRUE_KEYWORD);
-        KEYWORDS.put("False", TokenType.BOOLEAN_FALSE_KEYWORD);
-        KEYWORDS.put("For", TokenType.FOR_LOOP_KEYWORD);
-        KEYWORDS.put("Do", TokenType.DO_LOOP_KEYWORD);
-        KEYWORDS.put("While", TokenType.WHILE_LOOP_KEYWORD);
-        KEYWORDS.put("Break", TokenType.BREAK_KEYWORD);
-        KEYWORDS.put("Continue", TokenType.CONTINUE_KEYWORD);
-        KEYWORDS.put("If", TokenType.IF_KEYWORD);
-        KEYWORDS.put("Else", TokenType.ELSE_KEYWORD);
-        KEYWORDS.put("Print", TokenType.PRINT_KEYWORD);
-        KEYWORDS.put("Write", TokenType.WRITE_KEYWORD);
-        KEYWORDS.put("Return", TokenType.RETURN_STATEMENT_KEYWORD);
-        KEYWORDS.put("Switch", TokenType.SWITCH_KEYWORD);
-        KEYWORDS.put("Case", TokenType.CASE_KEYWORD);
+        KEYWORDS.put("Mark", TokenType.MARK_KW);
+        KEYWORDS.put("Bool", TokenType.BOOL_DT);
+        KEYWORDS.put("Char", TokenType.CHAR_DT);
+        KEYWORDS.put("Double", TokenType.DOUBLE_DT);
+        KEYWORDS.put("Float", TokenType.FLOAT_DT);
+        KEYWORDS.put("Int", TokenType.INT_DT);
+        KEYWORDS.put("String", TokenType.STRING_DT);
+        KEYWORDS.put("True", TokenType.TRUE_KW);
+        KEYWORDS.put("False", TokenType.FALSE_KW);
+        KEYWORDS.put("For", TokenType.FOR_KW);
+        KEYWORDS.put("Do", TokenType.DO_KW);
+        KEYWORDS.put("While", TokenType.WHILE_KW);
+        KEYWORDS.put("Break", TokenType.BREAK_KW);
+        KEYWORDS.put("Continue", TokenType.CONTINUE_KW);
+        KEYWORDS.put("If", TokenType.IF_KW);
+        KEYWORDS.put("Else", TokenType.ELSE_KW);
+        KEYWORDS.put("Print", TokenType.PRINT_KW);
+        KEYWORDS.put("Write", TokenType.WRITE_KW);
+        KEYWORDS.put("Return", TokenType.RETURN_KW);
+        KEYWORDS.put("Switch", TokenType.SWITCH_KW);
+        KEYWORDS.put("Case", TokenType.CASE_KW);
 
         // Reserved words
-        RESERVED_WORDS.put("ENTITY", TokenType.ENTITY_RESERVE_WORD);
-        RESERVED_WORDS.put("COMP", TokenType.COMP_RESERVE_WORD);
-        RESERVED_WORDS.put("BEHAVIOR", TokenType.BEHAVIOR_RESERVE_WORD);
-        RESERVED_WORDS.put("USE", TokenType.USE_RESERVE_WORD);
-        RESERVED_WORDS.put("ADD", TokenType.ADD_RESERVE_WORD);
-        RESERVED_WORDS.put("SPAWN", TokenType.SPAWN_RESERVE_WORD);
-        RESERVED_WORDS.put("DESTROY", TokenType.DESTROY_RESERVE_WORD);
-        RESERVED_WORDS.put("RANK", TokenType.RANK_RESERVE_WORD);
-        RESERVED_WORDS.put("SPOTLIGHT", TokenType.SPOTLIGHT_RESERVE_WORD);
-        RESERVED_WORDS.put("SCENE", TokenType.SCENE_RESERVE_WORD);
-        RESERVED_WORDS.put("LOAD", TokenType.LOAD_RESERVE_WORD);
-        RESERVED_WORDS.put("KEEP", TokenType.KEEP_RESERVE_WORD);
-        RESERVED_WORDS.put("OVER", TokenType.OVER_RESERVE_WORD);
-        RESERVED_WORDS.put("BACK", TokenType.BACK_RESERVE_WORD);
-        RESERVED_WORDS.put("WHEN", TokenType.WHEN_RESERVE_WORD);
-        RESERVED_WORDS.put("TOUCH", TokenType.TOUCH_RESERVE_WORD);
-        RESERVED_WORDS.put("INPUT", TokenType.INPUT_RESERVE_WORD);
-        RESERVED_WORDS.put("TRIGGER", TokenType.TRIGGER_RESERVE_WORD);
-        RESERVED_WORDS.put("TRIGGER_ON", TokenType.TRIGGER_ON_RESERVE_WORD);
-        RESERVED_WORDS.put("AFTER", TokenType.AFTER_RESERVE_WORD);
-        RESERVED_WORDS.put("SECONDS", TokenType.SECONDS_RESERVE_WORD);
-        RESERVED_WORDS.put("WAIT", TokenType.WAIT_RESERVE_WORD);
-        RESERVED_WORDS.put("PAUSE", TokenType.PAUSE_RESERVE_WORD);
-        RESERVED_WORDS.put("RESUME", TokenType.RESUME_RESERVE_WORD);
-        RESERVED_WORDS.put("PARALLEL", TokenType.PARALLEL_RESERVE_WORD);
-        RESERVED_WORDS.put("SPAN", TokenType.SPAN_RESERVE_WORD);
-        RESERVED_WORDS.put("public", TokenType.PUBLIC_RESERVE_WORD);
-        RESERVED_WORDS.put("private", TokenType.PRIVATE_RESERVE_WORD);
-        RESERVED_WORDS.put("protected", TokenType.PROTECTED_RESERVE_WORD);
-        RESERVED_WORDS.put("void", TokenType.VOID_RESERVE_WORD);
-        RESERVED_WORDS.put("abstract", TokenType.ABSTRACT_RESERVE_WORD);
-        RESERVED_WORDS.put("class", TokenType.CLASS_RESERVE_WORD);
-        RESERVED_WORDS.put("enum", TokenType.ENUM_RESERVE_WORD);
-        RESERVED_WORDS.put("extends", TokenType.EXTENDS_RESERVE_WORD);
-        RESERVED_WORDS.put("implements", TokenType.IMPLEMENTS_RESERVE_WORD);
-        RESERVED_WORDS.put("interface", TokenType.INTERFACE_RESERVE_WORD);
-        RESERVED_WORDS.put("native", TokenType.NATIVE_RESERVE_WORD);
-        RESERVED_WORDS.put("static", TokenType.STATIC_RESERVE_WORD);
-        RESERVED_WORDS.put("new", TokenType.NEW_RESERVE_WORD);
-        RESERVED_WORDS.put("super", TokenType.SUPER_RESERVE_WORD);
-        RESERVED_WORDS.put("this", TokenType.THIS_RESERVE_WORD);
-        RESERVED_WORDS.put("assert", TokenType.ASSERT_RESERVE_WORD);
-        RESERVED_WORDS.put("catch", TokenType.CATCH_RESERVE_WORD);
-        RESERVED_WORDS.put("finally", TokenType.FINALLY_RESERVE_WORD);
-        RESERVED_WORDS.put("throw", TokenType.THROW_RESERVE_WORD);
-        RESERVED_WORDS.put("throws", TokenType.THROWS_RESERVE_WORD);
-        RESERVED_WORDS.put("try", TokenType.TRY_RESERVE_WORD);
-        RESERVED_WORDS.put("import", TokenType.IMPORT_RESERVE_WORD);
-        RESERVED_WORDS.put("package", TokenType.PACKAGE_RESERVE_WORD);
-        
-        // Symbols
-        SYMBOLS.put("=", TokenType.ASSIGNMENT_OPERATOR);
-        SYMBOLS.put("+=", TokenType.ADDITION_ASSIGNMENT_OPERATOR);
-        SYMBOLS.put("-=", TokenType.SUBTRACTION_ASSIGNMENT_OPERATOR);
-        SYMBOLS.put("*=", TokenType.MULTIPLICATION_ASSIGNMENT_OPERATOR);
-        SYMBOLS.put("/=", TokenType.DIVISION_ASSIGNMENT_OPERATOR);
-        SYMBOLS.put("%=", TokenType.MODULO_ASSIGNMENT_OPERATOR);
-        SYMBOLS.put("~=", TokenType.LIVE_ASSIGNMENT_OPERATOR);
-        SYMBOLS.put("+", TokenType.ADDITION_OPERATOR);
-        SYMBOLS.put("-", TokenType.SUBTRACTION_OPERATOR);
-        SYMBOLS.put("*", TokenType.MULTIPLICATION_OPERATOR);
-        SYMBOLS.put("/", TokenType.DIVISION_OPERATOR);
-        SYMBOLS.put("%", TokenType.MODULO_OPERATOR);
-        SYMBOLS.put("**", TokenType.EXPONENT_OPERATOR);
-        SYMBOLS.put("++", TokenType.INCREMENT_OPERATOR);
-        SYMBOLS.put("--", TokenType.DECREMENT_OPERATOR);
-        SYMBOLS.put("!", TokenType.NOT_OPERATOR);
-        SYMBOLS.put("&&", TokenType.AND_OPERATOR);
-        SYMBOLS.put("||", TokenType.OR_OPERATOR);
-        SYMBOLS.put("==", TokenType.EQUALITY_OPERATOR);
-        SYMBOLS.put("!=", TokenType.NOT_EQUAL_OPERATOR);
-        SYMBOLS.put("<", TokenType.LESS_THAN_OPERATOR);
-        SYMBOLS.put(">", TokenType.MORE_THAN_OPERATOR);
-        SYMBOLS.put("<=", TokenType.LESS_THAN_EQUAL_OPERATOR);
-        SYMBOLS.put(">=", TokenType.MORE_THAN_EQUAL_OPERATOR);
-        SYMBOLS.put(";", TokenType.STATEMENT_END_DELIMITER);
-        SYMBOLS.put(",", TokenType.COMMA_DELIMITER);
-        SYMBOLS.put(".", TokenType.ACCESS_OBJECT_DELIMITER);
-        SYMBOLS.put("(", TokenType.OPEN_PARENTHESIS_DELIMITER);
-        SYMBOLS.put(")", TokenType.CLOSE_PARENTHESIS_DELIMITER);
-        SYMBOLS.put("[", TokenType.OPEN_LIST_DELIMITER);
-        SYMBOLS.put("]", TokenType.CLOSE_LIST_DELIMITER);
-        SYMBOLS.put("{", TokenType.OPEN_BLOCK_DELIMITER);
-        SYMBOLS.put("}", TokenType.CLOSE_BLOCK_DELIMITER);
+        RESERVED_WORDS.put("ENTITY", TokenType.ENTITY_RW);
+        RESERVED_WORDS.put("COMP", TokenType.COMP_RW);
+        RESERVED_WORDS.put("BEHAVIOR", TokenType.BEHAVIOR_RW);
+        RESERVED_WORDS.put("USE", TokenType.USE_RW);
+        RESERVED_WORDS.put("ADD", TokenType.ADD_RW);
+        RESERVED_WORDS.put("SPAWN", TokenType.SPAWN_RW);
+        RESERVED_WORDS.put("DESTROY", TokenType.DESTROY_RW);
+        RESERVED_WORDS.put("RANK", TokenType.RANK_RW);
+        RESERVED_WORDS.put("SPOTLIGHT", TokenType.SPOTLIGHT_RW);
+        RESERVED_WORDS.put("SCENE", TokenType.SCENE_RW);
+        RESERVED_WORDS.put("LOAD", TokenType.LOAD_RW);
+        RESERVED_WORDS.put("KEEP", TokenType.KEEP_RW);
+        RESERVED_WORDS.put("OVER", TokenType.OVER_RW);
+        RESERVED_WORDS.put("BACK", TokenType.BACK_RW);
+        RESERVED_WORDS.put("WHEN", TokenType.WHEN_RW);
+        RESERVED_WORDS.put("TOUCH", TokenType.TOUCH_RW);
+        RESERVED_WORDS.put("INPUT", TokenType.INPUT_RW);
+        RESERVED_WORDS.put("TRIGGER", TokenType.TRIGGER_RW);
+        RESERVED_WORDS.put("TRIGGER_ON", TokenType.TRIGGER_ON_RW);
+        RESERVED_WORDS.put("AFTER", TokenType.AFTER_RW);
+        RESERVED_WORDS.put("SECONDS", TokenType.SECONDS_RW);
+        RESERVED_WORDS.put("WAIT", TokenType.WAIT_RW);
+        RESERVED_WORDS.put("PAUSE", TokenType.PAUSE_RW);
+        RESERVED_WORDS.put("RESUME", TokenType.RESUME_RW);
+        RESERVED_WORDS.put("PARALLEL", TokenType.PARALLEL_RW);
+        RESERVED_WORDS.put("SPAN", TokenType.SPAN_RW);
+        RESERVED_WORDS.put("public", TokenType.PUBLIC_RW);
+        RESERVED_WORDS.put("private", TokenType.PRIVATE_RW);
+        RESERVED_WORDS.put("protected", TokenType.PROTECTED_RW);
+        RESERVED_WORDS.put("void", TokenType.VOID_RW);
+        RESERVED_WORDS.put("abstract", TokenType.ABSTRACT_RW);
+        RESERVED_WORDS.put("class", TokenType.CLASS_RW);
+        RESERVED_WORDS.put("enum", TokenType.ENUM_RW);
+        RESERVED_WORDS.put("extends", TokenType.EXTENDS_RW);
+        RESERVED_WORDS.put("implements", TokenType.IMPLEMENTS_RW);
+        RESERVED_WORDS.put("interface", TokenType.INTERFACE_RW);
+        RESERVED_WORDS.put("native", TokenType.NATIVE_RW);
+        RESERVED_WORDS.put("static", TokenType.STATIC_RW);
+        RESERVED_WORDS.put("new", TokenType.NEW_RW);
+        RESERVED_WORDS.put("super", TokenType.SUPER_RW);
+        RESERVED_WORDS.put("this", TokenType.THIS_RW);
+        RESERVED_WORDS.put("assert", TokenType.ASSERT_RW);
+        RESERVED_WORDS.put("catch", TokenType.CATCH_RW);
+        RESERVED_WORDS.put("finally", TokenType.FINALLY_RW);
+        RESERVED_WORDS.put("throw", TokenType.THROW_RW);
+        RESERVED_WORDS.put("throws", TokenType.THROWS_RW);
+        RESERVED_WORDS.put("try", TokenType.TRY_RW);
+        RESERVED_WORDS.put("import", TokenType.IMPORT_RW);
+        RESERVED_WORDS.put("package", TokenType.PACKAGE_RW);
+
+        // Assignment operators
+        SYMBOLS.put("=", TokenType.ASSIGN_OP);
+        SYMBOLS.put("+=", TokenType.ADD_ASSIGN_OP);
+        SYMBOLS.put("-=", TokenType.SUB_ASSIGN_OP);
+        SYMBOLS.put("*=", TokenType.MUL_ASSIGN_OP);
+        SYMBOLS.put("/=", TokenType.DIV_ASSIGN_OP);
+        SYMBOLS.put("%=", TokenType.MOD_ASSIGN_OP);
+        SYMBOLS.put("~=", TokenType.LIVE_ASSIGN_OP);
+        // Arithmetic operators
+        SYMBOLS.put("+", TokenType.ADD_OP);
+        SYMBOLS.put("-", TokenType.SUB_OP);
+        SYMBOLS.put("*", TokenType.MUL_OP);
+        SYMBOLS.put("/", TokenType.DIV_OP);
+        SYMBOLS.put("%", TokenType.MOD_OP);
+        SYMBOLS.put("**", TokenType.EXP_OP);
+        // Increment / decrement
+        // Boolean operators
+        SYMBOLS.put("!", TokenType.NOT_OP);
+        SYMBOLS.put("&&", TokenType.AND_OP);
+        SYMBOLS.put("||", TokenType.OR_OP);
+        // Relational operators
+        SYMBOLS.put("==", TokenType.EQ_OP);
+        SYMBOLS.put("!=", TokenType.NEQ_OP);
+        SYMBOLS.put("<", TokenType.LT_OP);
+        SYMBOLS.put(">", TokenType.GT_OP);
+        SYMBOLS.put("<=", TokenType.LTE_OP);
+        SYMBOLS.put(">=", TokenType.GTE_OP);
+        // Delimiters
+        SYMBOLS.put(";", TokenType.EOS_DEL);
+        SYMBOLS.put(",", TokenType.COMMA_DEL);
+        SYMBOLS.put(".", TokenType.ACCESS_DEL);
+        SYMBOLS.put("(", TokenType.OPEN_PAREN_DEL);
+        SYMBOLS.put(")", TokenType.CLOSE_PAREN_DEL);
+        SYMBOLS.put("[", TokenType.OPEN_LIST_DEL);
+        SYMBOLS.put("]", TokenType.CLOSE_LIST_DEL);
+        SYMBOLS.put("{", TokenType.OPEN_BLOCK_DEL);
+        SYMBOLS.put("}", TokenType.CLOSE_BLOCK_DEL);
     }
 
-    // -- Lexical error record
+    // ===== Lexical error record =====
 
     // One lexical error, shown in the error table.
     public static final class LexicalError {
@@ -176,31 +189,37 @@ public class Lexer {
         }
     }
 
-    // -- Instance fields
+    // ===== Instance fields =====
 
     private final String source;
     private int pos;
     private int line;
     private int column;
+
+    // Position just after the last character. Pass 2 gives EOF this position.
     private int eofLine = 1;
     private int eofColumn = 1;
 
-    private final List<Token> intermediateTokens = new ArrayList<>(); // Tokens produced by pass 1.
-    private List<Token> finalTokens = new ArrayList<>(); // Tokens produced by pass 2.
-    private final List<LexicalError> errors = new ArrayList<>();  // Lexical errors encountered during processing.
-    private final Map<Token, String> errorMessages = new IdentityHashMap<>(); // Error descriptions, keyed by the ERROR token.
+    private final List<Token> intermediateTokens = new ArrayList<>();
+    private List<Token> finalTokens = new ArrayList<>();
+    private final List<LexicalError> errors = new ArrayList<>();
 
+    // Error descriptions created in Pass 1, keyed by the ERROR token itself.
+    private final Map<Token, String> errorMessages = new IdentityHashMap<>();
+
+    // Creates a lexer for the given source code. The source can be any length.
+    // A leading byte-order mark (\uFEFF), which some editors add, is removed.
     public Lexer(String source) {
         if (source == null) {
             throw new IllegalArgumentException("Source code must not be null.");
         }
-        if (source.startsWith("\uFEFF")) { // Removes any unwanted BOM character at the beginning.
+        if (source.startsWith("\uFEFF")) {
             source = source.substring(1);
         }
         this.source = source;
     }
 
-    // -- Public API
+    // ===== Public API =====
 
     // Runs both passes and returns the final token list (ends with exactly one EOF).
     public List<Token> tokenize() {
@@ -237,7 +256,6 @@ public class Lexer {
         errors.clear();
         errorMessages.clear();
 
-        // Main scanning loop
         while (pos < source.length()) {
             if (isWhitespace(peek(0))) {
                 skipWhitespace();       // read but do not tokenize
@@ -251,6 +269,9 @@ public class Lexer {
         return getIntermediateTokens();
     }
 
+    // Recognizes exactly one lexeme, starting at the current position,
+    // by moving through the states of the DFA until a final state is reached.
+    // The caller guarantees that the current character is not whitespace.
     private void scanToken() {
         final int startPos = pos;
         final int startLine = line;
@@ -259,6 +280,7 @@ public class Lexer {
         State state = State.START;
         TokenType result = null;   // token type when the lexeme is valid
         String errorMsg = null;    // description when the lexeme is malformed
+        boolean skip = false;      // true for comments: recognized, but no token is made
 
         while (!state.isFinal()) {
             int c = peek(0);       // current character, or -1 at end of source
@@ -282,6 +304,14 @@ public class Lexer {
                     } else if (c == '#') {
                         advance();
                         state = State.HASH;
+                    } else if (atIncDec()) {
+                        result = readIncDec();
+                        if (result == null) {
+                            errorMsg = INC_DEC_ERROR;
+                            state = State.ERROR_STATE;
+                        } else {
+                            state = State.DONE;
+                        }
                     } else if (operatorStartState(c) != null) {
                         State next = operatorStartState(c);
                         advance();
@@ -311,6 +341,13 @@ public class Lexer {
                         // The complete word has been read, so classify it now.
                         result = classifyWord(source.substring(startPos, pos));
                         state = State.DONE;
+                        if (result == TokenType.ID && atIncDec()) {
+                            result = readIncDec();
+                            if (result == null) {
+                                errorMsg = INC_DEC_ERROR;
+                                state = State.ERROR_STATE;
+                            }
+                        }
                     }
                     break;
 
@@ -325,8 +362,16 @@ public class Lexer {
                         consumeWordRest();
                         errorMsg = "Malformed number: unexpected characters after the digits";
                         state = State.ERROR_STATE;
+                    } else if (atIncDec()) {
+                        result = readIncDec();
+                        if (result == null) {
+                            errorMsg = INC_DEC_ERROR;
+                            state = State.ERROR_STATE;
+                        } else {
+                            state = State.DONE;
+                        }
                     } else {
-                        result = TokenType.INTEGER_LITERAL;
+                        result = TokenType.INT_LIT;
                         state = State.DONE;
                     }
                     break;
@@ -351,15 +396,30 @@ public class Lexer {
                             errorMsg = "Malformed decimal literal: unexpected characters after 'f'";
                             state = State.ERROR_STATE;
                         } else {
-                            result = TokenType.DECIMAL_LITERAL;
+                            result = TokenType.DEC_LIT;
                             state = State.DONE;
+                            if (atIncDec()) {
+                                result = readIncDec();
+                                if (result == null) {
+                                    errorMsg = INC_DEC_ERROR;
+                                    state = State.ERROR_STATE;
+                                }
+                            }
                         }
                     } else if (isWordPart(c)) {
                         consumeWordRest();
                         errorMsg = "Malformed decimal literal: unexpected characters after the digits";
                         state = State.ERROR_STATE;
+                    } else if (atIncDec()) {
+                        result = readIncDec();
+                        if (result == null) {
+                            errorMsg = INC_DEC_ERROR;
+                            state = State.ERROR_STATE;
+                        } else {
+                            state = State.DONE;
+                        }
                     } else {
-                        result = TokenType.DECIMAL_LITERAL;
+                        result = TokenType.DEC_LIT;
                         state = State.DONE;
                     }
                     break;
@@ -374,7 +434,7 @@ public class Lexer {
                         if (errorMsg != null) {
                             state = State.ERROR_STATE;   // an invalid escape was found earlier
                         } else {
-                            result = TokenType.STRING_LITERAL;
+                            result = TokenType.STR_LIT;
                             state = State.DONE;
                         }
                     } else if (c == '\\') {
@@ -438,7 +498,7 @@ public class Lexer {
                         if (errorMsg != null) {
                             state = State.ERROR_STATE;
                         } else {
-                            result = TokenType.CHARACTER_LITERAL;
+                            result = TokenType.CHAR_LIT;
                             state = State.DONE;
                         }
                     } else {
@@ -462,7 +522,7 @@ public class Lexer {
 
                 case IN_SINGLE_LINE_COMMENT:
                     if (c == -1 || isNewline(c)) {
-                        result = TokenType.SINGLE_LINE_COMMENT;  // the newline itself is skipped later
+                        skip = true;                    // comment is skipped, not tokenized
                         state = State.DONE;
                     } else {
                         advance();
@@ -487,7 +547,7 @@ public class Lexer {
                         state = State.ERROR_STATE;
                     } else if (c == '#') {
                         advance();
-                        result = TokenType.MULTI_LINE_COMMENT;
+                        skip = true;                    // comment is skipped, not tokenized
                         state = State.DONE;
                     } else {
                         state = State.IN_MULTI_LINE_COMMENT;    // a single '#' does not close it
@@ -496,27 +556,21 @@ public class Lexer {
 
                 // ---------- Operators (longest match) ----------
                 case PLUS:
-                    if (c == '+') {
+                    if (c == '=') {
                         advance();
-                        result = TokenType.INCREMENT_OPERATOR;
-                    } else if (c == '=') {
-                        advance();
-                        result = TokenType.ADDITION_ASSIGNMENT_OPERATOR;
+                        result = TokenType.ADD_ASSIGN_OP;
                     } else {
-                        result = TokenType.ADDITION_OPERATOR;
+                        result = TokenType.ADD_OP;
                     }
                     state = State.DONE;
                     break;
 
                 case MINUS:
-                    if (c == '-') {
+                    if (c == '=') {
                         advance();
-                        result = TokenType.DECREMENT_OPERATOR;
-                    } else if (c == '=') {
-                        advance();
-                        result = TokenType.SUBTRACTION_ASSIGNMENT_OPERATOR;
+                        result = TokenType.SUB_ASSIGN_OP;
                     } else {
-                        result = TokenType.SUBTRACTION_OPERATOR;
+                        result = TokenType.SUB_OP;
                     }
                     state = State.DONE;
                     break;
@@ -524,12 +578,12 @@ public class Lexer {
                 case STAR:
                     if (c == '*') {
                         advance();
-                        result = TokenType.EXPONENT_OPERATOR;
+                        result = TokenType.EXP_OP;
                     } else if (c == '=') {
                         advance();
-                        result = TokenType.MULTIPLICATION_ASSIGNMENT_OPERATOR;
+                        result = TokenType.MUL_ASSIGN_OP;
                     } else {
-                        result = TokenType.MULTIPLICATION_OPERATOR;
+                        result = TokenType.MUL_OP;
                     }
                     state = State.DONE;
                     break;
@@ -537,9 +591,9 @@ public class Lexer {
                 case SLASH:
                     if (c == '=') {
                         advance();
-                        result = TokenType.DIVISION_ASSIGNMENT_OPERATOR;
+                        result = TokenType.DIV_ASSIGN_OP;
                     } else {
-                        result = TokenType.DIVISION_OPERATOR;
+                        result = TokenType.DIV_OP;
                     }
                     state = State.DONE;
                     break;
@@ -547,9 +601,9 @@ public class Lexer {
                 case PERCENT:
                     if (c == '=') {
                         advance();
-                        result = TokenType.MODULO_ASSIGNMENT_OPERATOR;
+                        result = TokenType.MOD_ASSIGN_OP;
                     } else {
-                        result = TokenType.MODULO_OPERATOR;
+                        result = TokenType.MOD_OP;
                     }
                     state = State.DONE;
                     break;
@@ -557,9 +611,9 @@ public class Lexer {
                 case EQUAL:
                     if (c == '=') {
                         advance();
-                        result = TokenType.EQUALITY_OPERATOR;
+                        result = TokenType.EQ_OP;
                     } else {
-                        result = TokenType.ASSIGNMENT_OPERATOR;
+                        result = TokenType.ASSIGN_OP;
                     }
                     state = State.DONE;
                     break;
@@ -567,9 +621,9 @@ public class Lexer {
                 case BANG:
                     if (c == '=') {
                         advance();
-                        result = TokenType.NOT_EQUAL_OPERATOR;
+                        result = TokenType.NEQ_OP;
                     } else {
-                        result = TokenType.NOT_OPERATOR;
+                        result = TokenType.NOT_OP;
                     }
                     state = State.DONE;
                     break;
@@ -577,9 +631,9 @@ public class Lexer {
                 case LESS:
                     if (c == '=') {
                         advance();
-                        result = TokenType.LESS_THAN_EQUAL_OPERATOR;
+                        result = TokenType.LTE_OP;
                     } else {
-                        result = TokenType.LESS_THAN_OPERATOR;
+                        result = TokenType.LT_OP;
                     }
                     state = State.DONE;
                     break;
@@ -587,9 +641,9 @@ public class Lexer {
                 case GREATER:
                     if (c == '=') {
                         advance();
-                        result = TokenType.MORE_THAN_EQUAL_OPERATOR;
+                        result = TokenType.GTE_OP;
                     } else {
-                        result = TokenType.MORE_THAN_OPERATOR;
+                        result = TokenType.GT_OP;
                     }
                     state = State.DONE;
                     break;
@@ -597,7 +651,7 @@ public class Lexer {
                 case AMPERSAND:
                     if (c == '&') {
                         advance();
-                        result = TokenType.AND_OPERATOR;
+                        result = TokenType.AND_OP;
                         state = State.DONE;
                     } else {
                         errorMsg = "Invalid character '&': GamiPhi only has the '&&' operator";
@@ -608,7 +662,7 @@ public class Lexer {
                 case PIPE:
                     if (c == '|') {
                         advance();
-                        result = TokenType.OR_OPERATOR;
+                        result = TokenType.OR_OP;
                         state = State.DONE;
                     } else {
                         errorMsg = "Invalid character '|': GamiPhi only has the '||' operator";
@@ -619,7 +673,7 @@ public class Lexer {
                 case TILDE:
                     if (c == '=') {
                         advance();
-                        result = TokenType.LIVE_ASSIGNMENT_OPERATOR;
+                        result = TokenType.LIVE_ASSIGN_OP;
                         state = State.DONE;
                     } else {
                         errorMsg = "Invalid character '~': GamiPhi only has the '~=' operator";
@@ -645,7 +699,7 @@ public class Lexer {
             Token errorToken = new Token(lexeme, TokenType.ERROR, startLine, startColumn);
             intermediateTokens.add(errorToken);
             errorMessages.put(errorToken, errorMsg);
-        } else {
+        } else if (!skip) {
             intermediateTokens.add(new Token(lexeme, result, startLine, startColumn));
         }
     }
@@ -655,7 +709,7 @@ public class Lexer {
     // =====================================================================
 
     // Validates the intermediate tokens and returns the final token list.
- 
+    // This method never reads the original source text.
     public List<Token> runPass2(List<Token> intermediate) {
         errors.clear();
         List<Token> result = new ArrayList<>();
@@ -693,11 +747,16 @@ public class Lexer {
                 return rejectToken(token, "Malformed word: invalid identifier characters");
             }
             TokenType expected = classifyWord(lexeme);          // keywords first, then identifier
-            if (expected == TokenType.IDENTIFIER && lexeme.length() > MAX_IDENTIFIER_LENGTH) {
+            if (expected == TokenType.ID && lexeme.length() > MAX_IDENTIFIER_LENGTH) {
                 return rejectToken(token, "Identifier exceeds the maximum length of "
                         + MAX_IDENTIFIER_LENGTH + " characters (found " + lexeme.length() + ")");
             }
             return (expected == type) ? token : token.withType(expected);
+        }
+
+        // ++ and --: the lexeme is an optional operand followed by the operator
+        if (type == TokenType.UNARY_INC || type == TokenType.UNARY_DEC) {
+            return validateIncDec(token);
         }
 
         // Operators and delimiters: the lexeme must match the official table
@@ -710,26 +769,41 @@ public class Lexer {
         }
 
         switch (type) {
-            case INTEGER_LITERAL:
+            case INT_LIT:
                 return isValidInteger(lexeme) ? token : rejectToken(token, "Invalid integer literal");
-            case DECIMAL_LITERAL:
+            case DEC_LIT:
                 return lexeme.matches("[0-9]+\\.[0-9]+f?")
                         ? token : rejectToken(token, "Invalid decimal literal");
-            case STRING_LITERAL:
+            case STR_LIT:
                 return (lexeme.length() >= 2 && lexeme.startsWith("\"") && lexeme.endsWith("\""))
                         ? token : rejectToken(token, "Invalid string literal");
-            case CHARACTER_LITERAL:
+            case CHAR_LIT:
                 return (lexeme.length() >= 3 && lexeme.startsWith("'") && lexeme.endsWith("'"))
                         ? token : rejectToken(token, "Invalid character literal");
-            case SINGLE_LINE_COMMENT:
-                return (lexeme.startsWith("#") && !lexeme.startsWith("##"))
-                        ? token : rejectToken(token, "Invalid single-line comment");
-            case MULTI_LINE_COMMENT:
-                return (lexeme.length() >= 4 && lexeme.startsWith("##") && lexeme.endsWith("##"))
-                        ? token : rejectToken(token, "Invalid multi-line comment");
             default:
                 return token;
         }
+    }
+
+    // Checks "++" / "--", alone or directly after an identifier or a number (3++, x--).
+    private Token validateIncDec(Token token) {
+        String lexeme = token.getLexeme();
+        String op = (token.getType() == TokenType.UNARY_INC) ? "++" : "--";
+        if (!lexeme.endsWith(op)) {
+            return rejectToken(token, "Invalid increment/decrement operator");
+        }
+        String operand = lexeme.substring(0, lexeme.length() - 2);
+        if (operand.isEmpty() || isValidInteger(operand) || operand.matches("[0-9]+\\.[0-9]+f?")) {
+            return token;
+        }
+        if (isValidWord(operand) && classifyWord(operand) == TokenType.ID) {
+            if (operand.length() > MAX_IDENTIFIER_LENGTH) {
+                return rejectToken(token, "Identifier exceeds the maximum length of "
+                        + MAX_IDENTIFIER_LENGTH + " characters (found " + operand.length() + ")");
+            }
+            return token;
+        }
+        return rejectToken(token, "Invalid operand before '" + op + "'");
     }
 
     // Converts a token that failed validation into an ERROR token and records the error.
@@ -755,12 +829,12 @@ public class Lexer {
         if (type != null) {
             return type;
         }
-        return TokenType.IDENTIFIER;
+        return TokenType.ID;
     }
 
-    // True for IDENTIFIER and for every keyword or reserved word type.
+    // True for ID and for every keyword or reserved word type.
     private static boolean isWordType(TokenType type) {
-        return type == TokenType.IDENTIFIER
+        return type == TokenType.ID
                 || KEYWORDS.containsValue(type)
                 || RESERVED_WORDS.containsValue(type);
     }
@@ -812,15 +886,15 @@ public class Lexer {
     // Maps a single-character delimiter to its token type, or null if c is not one.
     private static TokenType delimiterType(int c) {
         switch (c) {
-            case ';': return TokenType.STATEMENT_END_DELIMITER;
-            case ',': return TokenType.COMMA_DELIMITER;
-            case '.': return TokenType.ACCESS_OBJECT_DELIMITER;
-            case '(': return TokenType.OPEN_PARENTHESIS_DELIMITER;
-            case ')': return TokenType.CLOSE_PARENTHESIS_DELIMITER;
-            case '[': return TokenType.OPEN_LIST_DELIMITER;
-            case ']': return TokenType.CLOSE_LIST_DELIMITER;
-            case '{': return TokenType.OPEN_BLOCK_DELIMITER;
-            case '}': return TokenType.CLOSE_BLOCK_DELIMITER;
+            case ';': return TokenType.EOS_DEL;
+            case ',': return TokenType.COMMA_DEL;
+            case '.': return TokenType.ACCESS_DEL;
+            case '(': return TokenType.OPEN_PAREN_DEL;
+            case ')': return TokenType.CLOSE_PAREN_DEL;
+            case '[': return TokenType.OPEN_LIST_DEL;
+            case ']': return TokenType.CLOSE_LIST_DEL;
+            case '{': return TokenType.OPEN_BLOCK_DEL;
+            case '}': return TokenType.CLOSE_BLOCK_DEL;
             default:  return null;
         }
     }
@@ -868,6 +942,8 @@ public class Lexer {
         return (index < source.length()) ? source.charAt(index) : -1;
     }
 
+    // Consumes one character and updates the line and column counters.
+    // A line break is "\n", "\r\n" (counted once, on the "\n"), or a lone "\r".
     private void advance() {
         char ch = source.charAt(pos++);
         boolean loneCarriageReturn = ch == '\r'
@@ -887,6 +963,26 @@ public class Lexer {
         }
     }
 
+    // True when the next two characters are "++" or "--".
+    private boolean atIncDec() {
+        int c = peek(0);
+        return (c == '+' || c == '-') && peek(1) == c;
+    }
+
+    // Consumes a run of + or -. Exactly two gives UNARY_INC / UNARY_DEC; three or more gives null (error).
+    private TokenType readIncDec() {
+        int op = peek(0);
+        int count = 0;
+        while (peek(0) == op) {
+            advance();
+            count++;
+        }
+        if (count != 2) {
+            return null;
+        }
+        return (op == '+') ? TokenType.UNARY_INC : TokenType.UNARY_DEC;
+    }
+
     // Consumes the rest of a run of letters, digits and underscores.
     private void consumeWordRest() {
         while (isWordPart(peek(0))) {
@@ -894,4 +990,3 @@ public class Lexer {
         }
     }
 }
-

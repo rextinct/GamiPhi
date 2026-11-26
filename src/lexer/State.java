@@ -24,15 +24,15 @@ public enum State {
     CHAR_ESCAPE,              // A backslash was read inside a character literal.
     CHAR_BODY,                // Exactly one character (or one escape) was read. A closing single quote must come next.
 
-    // -- Comments
+    // -- Comments (recognized, then skipped: no token is made)
     HASH,                     // One '#' was read. A second '#' makes it a multi-line comment. Anything else makes it a single-line comment.
     IN_SINGLE_LINE_COMMENT,   // Inside a single-line comment. It runs until a newline or the end of the file.
     IN_MULTI_LINE_COMMENT,    // Inside a multi-line comment, after the opening "##".
     MULTI_LINE_COMMENT_HASH,  // A '#' was read inside a multi-line comment. A second '#' closes the comment.
 
     // -- Operators that can be longer than one character
-    PLUS,                     // '+' was read. Could be +, ++, or +=.
-    MINUS,                    // '-' was read. Could be -, --, or -=.
+    PLUS,                     // '+' was read. Could be + or +=. (++ is handled before this state.)
+    MINUS,                    // '-' was read. Could be - or -=. (-- is handled before this state.)
     STAR,                     // '*' was read. Could be *, **, or *=.
     SLASH,                    // '/' was read. Could be / or /=.
     PERCENT,                  // '%' was read. Could be % or %=.
@@ -48,4 +48,3 @@ public enum State {
         return this == DONE || this == ERROR_STATE;
     }
 }
-
