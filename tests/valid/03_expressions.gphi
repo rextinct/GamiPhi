@@ -1,0 +1,6 @@
+SCENE Main {
+    Int power = 2 ** 3 ** 2;
+    Int mixed = 1 + 2 * 3;
+    Int negated = -unknownVar ** 2;
+    Print(power);
+}

@@ -1,0 +1,13 @@
+SCENE Main {
+    Int i = 0;
+    For (Int n = 0; n < 3; n++) {
+        If (n > 1) {
+            Print(n);
+        } Else {
+            Print(i);
+        }
+    }
+    While (i < 5) {
+        i++;
+    }
+}

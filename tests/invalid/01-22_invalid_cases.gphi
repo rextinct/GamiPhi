@@ -1,0 +1,75 @@
+# Test 01
+Int x = 5
+Int y = 6;
+
+# Test 02
+If (x > 1 {
+Print(x);
+}
+
+# Test 03
+While x < 3 {
+x++;
+}
+
+# Test 04
+SCENE Level1 {
+    Print(1);
+
+# Test 05
+SCENE Level1
+Print(1);
+}
+
+# Test 06
+Int x = 5;
+) Print(x);
+
+# Test 07
+Int = 5;
+
+# Test 08
+Int x = 5 + ;
+
+# Test 09
+void run {
+}
+
+# Test 10
+void run(Int a Int b) { }
+
+# Test 11
+If () { Print(1); }
+
+# Test 12
+For (Int i = 0; i < 3) { }
+
+# Test 13
+Int x = * 5;
+
+# Test 14
+foo(1 2);
+
+# Test 15
+ENTITY { }
+
+# Test 16
+Int x =
+
+# Test 17
+x + = 3;
+
+# Test 18
+Int x = Player.;
+
+# Test 19
+Enemy.SPAWN(10; 20);
+
+# Test 20
+public Int x = 5;
+
+# Test 21
+DESTROY Player;
+
+# Test 22
+Return 5;

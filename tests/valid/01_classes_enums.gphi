@@ -1,0 +1,9 @@
+public class Player {
+    private Int health = 100;
+
+    public void heal(Int amount) {
+        health += amount;
+    }
+}
+
+enum State { IDLE, RUN }

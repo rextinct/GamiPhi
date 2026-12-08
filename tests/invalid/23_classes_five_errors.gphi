@@ -1,0 +1,22 @@
+class Player {
+    private Int health = 100;
+
+    public void heal(Int amount) {
+        health += * amount;
+    }
+
+    public void report() {
+        Return health;
+    }
+}
+
+public Int bonus = 5;
+
+enum State { IDLE; RUN }
+
+public class Main {
+    public static void main() {
+        Player hero = new Player();
+        hero.5;
+    }
+}
