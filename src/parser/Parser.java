@@ -3,11 +3,8 @@ package parser;
 import static lexer.TokenType.*;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import lexer.Token;
 import lexer.TokenType;
@@ -16,14 +13,6 @@ import parser.SyntaxError.Category;
 // Recursive descent parser for GamiPhi. Checks syntax only (no semantic analysis).
 // Parsing stops at the first syntax error.
 public final class Parser {
-
-    // Tokens the lexer produces that have no GamiPhi grammar rule. Compared by name,
-    // so removing them from TokenType later does not break this file.
-    private static final Set<String> UNSUPPORTED = new HashSet<>(Arrays.asList(
-            "RETURN_KW", "SWITCH_KW", "CASE_KW", "PARALLEL_RW", "IMPLEMENTS_RW",
-            "INTERFACE_RW", "NATIVE_RW", "ASSERT_RW", "CATCH_RW", "FINALLY_RW",
-            "THROW_RW", "THROWS_RW", "TRY_RW", "IMPORT_RW", "PACKAGE_RW",
-            "OPEN_LIST_DEL", "CLOSE_LIST_DEL"));
 
     // Thrown to stop parsing at the first error. The error is already recorded.
     private static final class ParseException extends RuntimeException {
@@ -41,6 +30,7 @@ public final class Parser {
     private final List<Token> tokens = new ArrayList<>();
     private final List<SyntaxError> errors = new ArrayList<>();
     private int pos = 0;
+    private boolean scannerImported = false;
 
     // ERROR tokens are dropped here (the lexer reports them separately).
     // An EOF token is added if the list does not end with one.
@@ -67,14 +57,18 @@ public final class Parser {
 
     // ===== Public API =====
 
-    // Parses the token list and returns the Program node.
+    // Program = [ ImportDecl ] { TopItem } EOF
     // Parsing stops at the first syntax error, which is stored in getErrors().
     public ParseNode parse() {
         pos = 0;
         errors.clear();
+        scannerImported = false;
 
         ParseNode program = new ParseNode("Program");
         try {
+            if (check(IMPORT_RW)) {
+                program.add(parseImportDecl());
+            }
             while (!isAtEnd()) {
                 program.add(parseTopItem());
             }
@@ -120,6 +114,41 @@ public final class Parser {
                 return parseModifiedDecl();
             default:
                 return parseStatement();
+        }
+    }
+
+    // ImportDecl = IMPORT_RW 'java' '.' 'util' '.' 'Scanner' ';'
+    private ParseNode parseImportDecl() {
+        Token kw = advance();
+        String only = "Missing '.' in the import. Only java.util.Scanner can be imported.";
+        consumeWord("java");
+        consume(ACCESS_DEL, only);
+        consumeWord("util");
+        consume(ACCESS_DEL, only);
+        Token name = consumeWord("Scanner");
+        consume(EOS_DEL, "Missing semicolon after import.");
+        scannerImported = true;
+        return new ParseNode("ImportDecl", kw).add(leaf("Name", name));
+    }
+
+    // Consumes an ID token whose lexeme is exactly 'word'.
+    private Token consumeWord(String word) {
+        Token t = current();
+        if (t.getType() == ID && t.getLexeme().equals(word)) {
+            return advance();
+        }
+        throw error(t, "'" + word + "'",
+                "Only java.util.Scanner can be imported (expected '" + word + "' here).",
+                Category.INVALID_CONSTRUCT);
+    }
+
+    // The only library name GamiPhi knows. Using it without the import is an error.
+    private void checkScanner(Token t) {
+        if (t.getType() == ID && t.getLexeme().equals("Scanner") && !scannerImported) {
+            throw error(t, "import java.util.Scanner;",
+                    "'Scanner' is used but java.util.Scanner is not imported. "
+                    + "Add 'import java.util.Scanner;' at the top of the file.",
+                    Category.INVALID_CONSTRUCT);
         }
     }
 
@@ -219,6 +248,7 @@ public final class Parser {
         ParseNode node = new ParseNode("ClassDecl", kw).add(leaf("Name", name));
         if (match(EXTENDS_RW)) {
             Token ext = previous();
+            checkScanner(current());
             Token parent = consume(ID, "Expected superclass name after extends.");
             node.add(new ParseNode("Extends", ext).add(leaf("Name", parent)));
         }
@@ -339,6 +369,11 @@ public final class Parser {
             case SPOTLIGHT_RW: return parseSpotlightStmt();
             case ADD_RW:       return parseAddStmt();
             case USE_RW:       return parseUseStmt();
+            case RETURN_KW:    return parseReturnStmt();
+            case IMPORT_RW:
+                throw error(t, "a statement",
+                        "'import' is only allowed once, at the very top of the file, before any other code.",
+                        Category.UNEXPECTED_TOKEN);
             case BREAK_KW:
             case CONTINUE_KW: {
                 advance();
@@ -351,6 +386,13 @@ public final class Parser {
                 }
                 return parseExprStmt();
         }
+    }
+
+    // ReturnStmt = RETURN_KW ';'   (functions are void, so Return has no value)
+    private ParseNode parseReturnStmt() {
+        Token kw = advance();
+        consume(EOS_DEL, "Missing semicolon after Return. Return takes no value.");
+        return new ParseNode("ReturnStmt", kw);
     }
 
     // Declaration = SimpleDecl ';'
@@ -391,6 +433,7 @@ public final class Parser {
 
     private ParseNode parseType() {
         Token t = current();
+        checkScanner(t);
         if (isDataType(t.getType()) || t.getType() == ID) {
             advance();
             return leaf("Type", t);
@@ -666,6 +709,7 @@ public final class Parser {
                 advance();
                 return leaf("Literal", t);
             case ID:
+                checkScanner(t);
                 advance();
                 return leaf("Identifier", t);
             case INPUT_RW:
@@ -676,6 +720,7 @@ public final class Parser {
                 return leaf("Keyword", t);
             case NEW_RW: {
                 advance();
+                checkScanner(current());
                 Token cls = consume(ID, "Expected a class name after new.");
                 return new ParseNode("NewExpr", t).add(leaf("Type", cls)).add(parseCallArgs());
             }
@@ -864,10 +909,6 @@ public final class Parser {
         if (atEof) {
             cat = Category.UNEXPECTED_EOF;
             description = "Unexpected end of file. " + message;
-        } else if (UNSUPPORTED.contains(found.getType().name())) {
-            cat = Category.UNSUPPORTED_TOKEN;
-            description = "'" + found.getDisplayLexeme()
-                    + "' is recognized by the lexer but has no GamiPhi grammar rule. " + message;
         }
 
         int line = found.getLine();

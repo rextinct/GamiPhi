@@ -72,8 +72,9 @@ public class Main {
             System.out.print("Enter the GamiPhi source file (press Enter for '"
                     + DEFAULT_INPUT_NAME + "'): ");
             System.out.flush();
-            Scanner scanner = new Scanner(System.in);
-            name = scanner.hasNextLine() ? scanner.nextLine().trim() : "";
+            try (Scanner scanner = new Scanner(System.in)) {
+                name = scanner.hasNextLine() ? scanner.nextLine().trim() : "";
+            }
             if (name.isEmpty()) {
                 name = DEFAULT_INPUT_NAME;
             }

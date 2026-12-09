@@ -14,11 +14,12 @@ import java.util.Scanner;
 import lexer.Lexer;
 import lexer.Token;
 
-// Entry point: source file -> Lexer -> token stream -> Parser -> syntax report.
+// Syntax analyzer: source file -> Lexer -> token stream -> Parser -> syntax report.
 // Only the FIRST syntax error is reported per run. Fix it and run again to see the next one.
-// Usage: SyntaxMain [file] [--tree] [--detail]
+// Standalone usage: SyntaxMain [file] [--tree] [--detail]
 //   --tree    print the parse tree when no syntax errors are found
 //   --detail  also print the error in the multi-line technical format
+// The menu (gamiphi.GamiPhi) calls run(...) instead.
 public class SyntaxMain {
 
     private static final String DEFAULT_INPUT = "samples/example.gphi";
@@ -40,17 +41,23 @@ public class SyntaxMain {
             }
         }
 
-        String source;
+        boolean valid;
         try {
-            Path path = resolveInput(fileName);
-            source = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+            valid = run(resolveInput(fileName), showTree, showDetail);
         } catch (IOException e) {
             System.err.println("File error: " + e.getMessage());
             System.exit(2);
             return;
         }
+        System.exit(valid ? 0 : 1);
+    }
 
-        // 1. Lexical analysis (existing Lexer, unchanged)
+    // Analyzes one file and prints the report. Returns true when there are no
+    // lexical and no syntax errors. Never calls System.exit.
+    public static boolean run(Path path, boolean showTree, boolean showDetail) throws IOException {
+        String source = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+
+        // 1. Lexical analysis (existing Lexer)
         Lexer lexer = new Lexer(source);
         List<Token> tokens = lexer.tokenize();
         List<Lexer.LexicalError> lexErrors = lexer.getErrors();
@@ -65,6 +72,8 @@ public class SyntaxMain {
         System.out.println(LINE);
         System.out.println("GamiPhi Syntax Analyzer");
         System.out.println(LINE);
+        System.out.println();
+        System.out.println("File: " + path);
         System.out.println();
         System.out.println("Lexical Analysis: " + (lexErrors.isEmpty() ? "SUCCESS" : "FAILED"));
         System.out.println("Syntax Analysis: " + (synErrors.isEmpty() ? "SUCCESS" : "FAILED"));
@@ -99,10 +108,10 @@ public class SyntaxMain {
             System.out.println("Fix it and run the analyzer again to check for the next one.");
         }
 
-        System.out.println();
         boolean valid = lexErrors.isEmpty() && synErrors.isEmpty();
+        System.out.println();
         System.out.println("Result: " + (valid ? "VALID" : "INVALID"));
-        System.exit(valid ? 0 : 1);
+        return valid;
     }
 
     // Uses the given name, or asks the user (Enter = default sample file).
@@ -110,8 +119,9 @@ public class SyntaxMain {
         if (name == null || name.isEmpty()) {
             System.out.print("Enter the GamiPhi source file (press Enter for '" + DEFAULT_INPUT + "'): ");
             System.out.flush();
-            Scanner scanner = new Scanner(System.in);
-            name = scanner.hasNextLine() ? scanner.nextLine().trim() : "";
+            try (Scanner scanner = new Scanner(System.in)) {
+                name = scanner.hasNextLine() ? scanner.nextLine().trim() : "";
+            }
             if (name.isEmpty()) {
                 name = DEFAULT_INPUT;
             }
@@ -124,7 +134,7 @@ public class SyntaxMain {
     }
 
     // Same console setup as lexer.Main, so unusual characters print correctly.
-    private static void useUtf8Console() {
+    public static void useUtf8Console() {
         try {
             System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true, "UTF-8"));
             System.setErr(new PrintStream(new FileOutputStream(FileDescriptor.err), true, "UTF-8"));

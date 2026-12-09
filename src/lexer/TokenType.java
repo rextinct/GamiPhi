@@ -44,8 +44,6 @@ public enum TokenType {
     ACCESS_DEL,             // .
     OPEN_PAREN_DEL,         // (
     CLOSE_PAREN_DEL,        // )
-    OPEN_LIST_DEL,          // [
-    CLOSE_LIST_DEL,         // ]
     OPEN_BLOCK_DEL,         // {
     CLOSE_BLOCK_DEL,        // }
 
@@ -69,8 +67,6 @@ public enum TokenType {
     PRINT_KW,               // Print
     WRITE_KW,               // Write
     RETURN_KW,              // Return
-    SWITCH_KW,              // Switch
-    CASE_KW,                // Case
 
     // -- E. Reserved words
     ENTITY_RW,              // ENTITY
@@ -97,7 +93,6 @@ public enum TokenType {
     WAIT_RW,                // WAIT
     PAUSE_RW,               // PAUSE
     RESUME_RW,              // RESUME
-    PARALLEL_RW,            // PARALLEL
     SPAN_RW,                // SPAN
 
     PUBLIC_RW,              // public
@@ -108,21 +103,11 @@ public enum TokenType {
     CLASS_RW,               // class
     ENUM_RW,                // enum
     EXTENDS_RW,             // extends
-    IMPLEMENTS_RW,          // implements
-    INTERFACE_RW,           // interface
-    NATIVE_RW,              // native
     NEW_RW,                 // new
     STATIC_RW,              // static
     SUPER_RW,               // super
     THIS_RW,                // this
-    ASSERT_RW,              // assert
-    CATCH_RW,               // catch
-    FINALLY_RW,             // finally
-    THROW_RW,               // throw
-    THROWS_RW,              // throws
-    TRY_RW,                 // try
     IMPORT_RW,              // import
-    PACKAGE_RW,             // package
 
     // -- F. Identifier
     ID,                     // user-defined name, max 16 characters

@@ -1,0 +1,123 @@
+# Missing semicolon after declaration
+Int x = 5
+Int y = 6;
+
+# Missing ')' to close the If expression
+If (x > 1 {
+    Print(x);
+}
+
+# Missing '(' after While
+While x < 3 {
+    x++;
+}
+
+# Missing '}' to close the SCENE block
+SCENE Level1 {
+    Print(1);
+
+# Missing '{' to open the SCENE block
+SCENE Level1
+    Print(1);
+}
+
+# Unexpected ')' before a statement
+Int x = 5;
+) Print(x);
+
+# Expected a variable name
+Int = 5;
+
+# Expected an expression after '+'
+Int x = 5 + ;
+
+# Missing '(' before the parameter list
+void run {
+}
+
+# Expected ',' or ')' in the parameter list
+void run(Int a Int b) { }
+
+# Expected an expression in the If condition
+If () { Print(1); }
+
+# Missing ';' after the For condition
+For (Int i = 0; i < 3) { }
+
+# Expected an expression after '='
+Int x = * 5;
+
+# Expected ',' or ')' in the argument list
+foo(1 2);
+
+# Expected entity name after ENTITY
+ENTITY { }
+
+# Unexpected end of file; expected an expression
+Int x =
+
+# Missing semicolon after statement
+x + = 3;
+
+# Expected a member name after '.'
+Int x = Player.;
+
+# Expected ',' or ')' in the argument list
+Enemy.SPAWN(10; 20);
+
+# Expected class, enum or void after the modifiers
+public Int x = 5;
+
+# Missing semicolon after statement
+DESTROY Player;
+
+# Return takes no value
+Return 5;
+
+# Expected an expression (first of five errors)
+class Player {
+    private Int health = 100;
+
+    public void heal(Int amount) {
+        health += * amount;
+    }
+
+    public void report() {
+        Return health;
+    }
+}
+
+public Int bonus = 5;
+
+enum State { IDLE; RUN }
+
+public class Main {
+    public static void main() {
+        Player hero = new Player();
+        hero.5;
+    }
+}
+
+# Scanner used without importing java.util.Scanner
+Int level = 1;
+Scanner sc = new Scanner(System.in);
+
+# Only java.util.Scanner can be imported (expected 'util')
+import java.io.File;
+
+# Import must be the first line
+Int level = 1;
+import java.util.Scanner;
+
+# Import may appear only once
+import java.util.Scanner;
+import java.util.Scanner;
+
+# Missing semicolon after import
+import java.util.Scanner
+Int level = 1;
+
+# Missing semicolon after Return
+void stop() {
+    Return
+}

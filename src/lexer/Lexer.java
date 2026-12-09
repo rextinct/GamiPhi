@@ -56,8 +56,6 @@ public class Lexer {
         KEYWORDS.put("Print", TokenType.PRINT_KW);
         KEYWORDS.put("Write", TokenType.WRITE_KW);
         KEYWORDS.put("Return", TokenType.RETURN_KW);
-        KEYWORDS.put("Switch", TokenType.SWITCH_KW);
-        KEYWORDS.put("Case", TokenType.CASE_KW);
 
         // Reserved words
         RESERVED_WORDS.put("ENTITY", TokenType.ENTITY_RW);
@@ -84,7 +82,6 @@ public class Lexer {
         RESERVED_WORDS.put("WAIT", TokenType.WAIT_RW);
         RESERVED_WORDS.put("PAUSE", TokenType.PAUSE_RW);
         RESERVED_WORDS.put("RESUME", TokenType.RESUME_RW);
-        RESERVED_WORDS.put("PARALLEL", TokenType.PARALLEL_RW);
         RESERVED_WORDS.put("SPAN", TokenType.SPAN_RW);
         RESERVED_WORDS.put("public", TokenType.PUBLIC_RW);
         RESERVED_WORDS.put("private", TokenType.PRIVATE_RW);
@@ -94,21 +91,11 @@ public class Lexer {
         RESERVED_WORDS.put("class", TokenType.CLASS_RW);
         RESERVED_WORDS.put("enum", TokenType.ENUM_RW);
         RESERVED_WORDS.put("extends", TokenType.EXTENDS_RW);
-        RESERVED_WORDS.put("implements", TokenType.IMPLEMENTS_RW);
-        RESERVED_WORDS.put("interface", TokenType.INTERFACE_RW);
-        RESERVED_WORDS.put("native", TokenType.NATIVE_RW);
         RESERVED_WORDS.put("static", TokenType.STATIC_RW);
         RESERVED_WORDS.put("new", TokenType.NEW_RW);
         RESERVED_WORDS.put("super", TokenType.SUPER_RW);
         RESERVED_WORDS.put("this", TokenType.THIS_RW);
-        RESERVED_WORDS.put("assert", TokenType.ASSERT_RW);
-        RESERVED_WORDS.put("catch", TokenType.CATCH_RW);
-        RESERVED_WORDS.put("finally", TokenType.FINALLY_RW);
-        RESERVED_WORDS.put("throw", TokenType.THROW_RW);
-        RESERVED_WORDS.put("throws", TokenType.THROWS_RW);
-        RESERVED_WORDS.put("try", TokenType.TRY_RW);
         RESERVED_WORDS.put("import", TokenType.IMPORT_RW);
-        RESERVED_WORDS.put("package", TokenType.PACKAGE_RW);
 
         // Assignment operators
         SYMBOLS.put("=", TokenType.ASSIGN_OP);
@@ -143,8 +130,6 @@ public class Lexer {
         SYMBOLS.put(".", TokenType.ACCESS_DEL);
         SYMBOLS.put("(", TokenType.OPEN_PAREN_DEL);
         SYMBOLS.put(")", TokenType.CLOSE_PAREN_DEL);
-        SYMBOLS.put("[", TokenType.OPEN_LIST_DEL);
-        SYMBOLS.put("]", TokenType.CLOSE_LIST_DEL);
         SYMBOLS.put("{", TokenType.OPEN_BLOCK_DEL);
         SYMBOLS.put("}", TokenType.CLOSE_BLOCK_DEL);
     }
@@ -891,8 +876,6 @@ public class Lexer {
             case '.': return TokenType.ACCESS_DEL;
             case '(': return TokenType.OPEN_PAREN_DEL;
             case ')': return TokenType.CLOSE_PAREN_DEL;
-            case '[': return TokenType.OPEN_LIST_DEL;
-            case ']': return TokenType.CLOSE_LIST_DEL;
             case '{': return TokenType.OPEN_BLOCK_DEL;
             case '}': return TokenType.CLOSE_BLOCK_DEL;
             default:  return null;
