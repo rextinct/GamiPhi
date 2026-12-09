@@ -1,0 +1,165 @@
+## CoinRush: a small game written in GamiPhi.
+   It uses components, behaviors, scenes, triggers and classes. ##
+
+# Units and limits: Mark keeps units apart, SPAN sets a range
+Float tileSize = 16.0 Mark Pixels;
+Int maxLives = 3 SPAN (0, 5);
+
+# KEEP: these values survive a scene change
+KEEP Int score = 0;
+KEEP String playerName = "Hero";
+
+# Basic types and operators
+Double gravity = 9.8;
+Char grade = 'A';
+Bool paused = False;
+Int bonus = 2 ** 3 + 10 % 4;
+Bool canJump = !paused && (score >= 0 || True);
+
+# COMP: a reusable data part
+COMP Stats {
+    Int health = 50;
+    Int damage;
+    Bool alive = True;
+}
+
+# BEHAVIOR: reusable logic that an entity can USE
+BEHAVIOR Moving(ENTITY actor) {
+    Float speed = 2.5f;
+
+    void jump(Int power) {
+        actor.positionY += power;
+    }
+
+    WHEN (INPUT.D.isPressed) {
+        actor.positionX += speed;
+    }
+    WHEN (INPUT.W.isPressed) {
+        jump(10);
+    }
+}
+
+# ENTITY: built by composition
+ENTITY Player {
+    ADD Stats;
+    ADD Moving(Player);
+    USE Moving;
+}
+
+ENTITY Enemy1 {
+    ADD Stats;
+}
+
+# Live binding: totalDamage updates itself
+Int weaponDamage = 20;
+Int totalDamage ~= Player.damage + weaponDamage * 2;
+
+# Enum and classes (built on Java)
+enum EnemyState { IDLE, PATROL, CHASE }
+
+abstract class Character {
+    protected Int health = 100;
+    private String name = "Unknown";
+
+    public void heal(Int amount) {
+        health += amount;
+        If (health > 100) {
+            health = 100;
+        }
+        Return;
+    }
+
+    public void takeDamage(Int amount) {
+        If (amount <= 0) {
+            Return;
+        }
+        health -= amount;
+    }
+
+    public abstract void attack();
+}
+
+# A shared value (modifiers only belong to classes, enums and functions)
+public Int maxHealth = 100;
+
+class Warrior extends Character {
+    private Int rage = 0;
+
+    public void attack() {
+        rage += 5;
+        Print(this.rage);
+        super(100);
+    }
+}
+
+# Events: a trigger is conditions plus an action
+TRIGGER_ON PlayerDeath {
+    Player.health <= 0;
+    score >= 0;
+}
+{
+    Print("Game over");
+    Player.DESTROY();
+    LOAD GameOver;
+}
+
+TOUCH (ENTITY a, ENTITY b) {
+    a.health -= 1;
+}
+
+# Scenes
+SCENE Level1 {
+    Enemy1.SPAWN(10, 20);
+    SPOTLIGHT Player();
+    Int coins = 0;
+
+    WHEN (Player TOUCH Coin) {
+        score += 10;
+        coins++;
+    }
+
+    AFTER 5 SECONDS {
+        Print("Hurry up!");
+    }
+
+    For (Int i = 0; i < 3; i++) {
+        If (i == 1) { Continue; }
+        Print(i);
+    }
+
+    While (coins < 10) {
+        coins += 1;
+        If (coins > 8) { Break; }
+    }
+
+    WAIT(1);
+    LOAD Level2 OVER;
+}
+
+SCENE Level2 {
+    Print(score);
+    Do {
+        score -= 1;
+    } While (score > 0);
+    BACK;
+}
+
+SCENE GameOver {
+    Print("Thanks for playing");
+}
+
+# Entry point
+public class Main {
+    public static void main() {
+        Scanner input = new Scanner(System.in);
+        Int choice = 1;
+        Warrior hero = new Warrior();
+        hero.attack();
+        If (choice == 1) {
+            Print("Start");
+        } Else {
+            Print("Quit");
+        }
+        LOAD Level1;
+    }
+}

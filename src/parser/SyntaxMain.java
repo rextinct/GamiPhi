@@ -10,16 +10,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Scanner;
-
 import lexer.Lexer;
 import lexer.Token;
 
-// Syntax analyzer: source file -> Lexer -> token stream -> Parser -> syntax report.
-// Only the FIRST syntax error is reported per run. Fix it and run again to see the next one.
-// Standalone usage: SyntaxMain [file] [--tree] [--detail]
-//   --tree    print the parse tree when no syntax errors are found
-//   --detail  also print the error in the multi-line technical format
-// The menu (gamiphi.GamiPhi) calls run(...) instead.
 public class SyntaxMain {
 
     private static final String DEFAULT_INPUT = "samples/example.gphi";
@@ -63,7 +56,6 @@ public class SyntaxMain {
         List<Lexer.LexicalError> lexErrors = lexer.getErrors();
 
         // 2. Syntax analysis. Lexical errors are reported separately; the Parser
-        //    drops ERROR tokens. Parsing stops at the first syntax error.
         Parser parser = new Parser(tokens);
         ParseNode tree = parser.parse();
         List<SyntaxError> synErrors = parser.getErrors();
