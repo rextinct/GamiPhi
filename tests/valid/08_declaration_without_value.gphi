@@ -1,0 +1,6 @@
+Int x;
+int y;
+Player hero;
+Int z = 5;
+Int w ~= z + 1;
+For (Int i; i < 3; i++) { Print(i); }

@@ -19,7 +19,7 @@ Bool canJump = !paused && (score >= 0 || True);
 # COMP: a reusable data part
 COMP Stats {
     Int health = 50;
-    Int damage;
+    Int damage 100;
     Bool alive = True;
 }
 

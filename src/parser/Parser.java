@@ -402,17 +402,25 @@ public final class Parser {
         return decl;
     }
 
-    // Type ID ('=' | '~=') Expr [Mark ID] [SPAN '(' Expr ',' Expr ')']
+    // Type ID [ ('=' | '~=') Expr [Mark ID] [SPAN '(' Expr ',' Expr ')'] ]
+    // The initializer is optional (Int x;). Mark and SPAN need an initializer.
     private ParseNode parseSimpleDecl() {
         ParseNode decl = new ParseNode("Declaration");
         decl.add(parseType());
         decl.add(leaf("Name", consume(ID, "Expected a variable name in the declaration.")));
-        if (check(ASSIGN_OP) || check(LIVE_ASSIGN_OP)) {
-            decl.add(leaf("AssignOp", advance()));
-        } else {
-            throw error(current(), "ASSIGN_OP or LIVE_ASSIGN_OP",
-                    "Expected '=' or '~=': a declaration requires an initializer.", Category.MISSING_TOKEN);
+        if (!check(ASSIGN_OP) && !check(LIVE_ASSIGN_OP)) {
+            if (check(EOS_DEL)) {
+                return decl;                              // declaration without a value
+            }
+            if (check(MARK_KW) || check(SPAN_RW)) {
+                throw error(current(), "ASSIGN_OP or LIVE_ASSIGN_OP",
+                        "Mark and SPAN need an initializer: write '= value' before them.",
+                        Category.MISSING_TOKEN);
+            }
+            throw error(current(), "ASSIGN_OP, LIVE_ASSIGN_OP or EOS_DEL",
+                    "Expected '=', '~=' or ';' after the variable name.", Category.MISSING_TOKEN);
         }
+        decl.add(leaf("AssignOp", advance()));
         decl.add(parseExpr());
         if (match(MARK_KW)) {
             Token kw = previous();
